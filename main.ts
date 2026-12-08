@@ -1,7 +1,7 @@
 // One Sentence That Fixes Coding Agents — make.fun entry.
 // A program that writes one system prompt line for AI coding agents to
 // /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const SENTENCE =
@@ -60,5 +60,20 @@ if (problems.length > 0) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), SENTENCE, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, SENTENCE, "utf8");
+
+// Revision: verify what was actually written — read the file back and run
+// the full gate on the written text, so a partial or altered write can
+// never pass silently on the strength of the in-memory check alone.
+const written = readFileSync(outPath, "utf8");
+if (written !== SENTENCE) {
+  console.error("verifyGate: written output differs from the verified sentence");
+  process.exit(1);
+}
+const writtenProblems = verifyGate(written);
+if (writtenProblems.length > 0) {
+  for (const p of writtenProblems) console.error(`verifyGate: ${p}`);
+  process.exit(1);
+}
 console.log(SENTENCE);
